@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat App</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        border: "hsl(var(--border))",
+                        input: "hsl(var(--input))",
+                        ring: "hsl(var(--ring))",
+                        background: "hsl(var(--background))",
+                        foreground: "hsl(var(--foreground))",
+                        primary: {
+                            DEFAULT: "hsl(var(--primary))",
+                            foreground: "hsl(var(--primary-foreground))",
+                        },
+                        secondary: {
+                            DEFAULT: "hsl(var(--secondary))",
+                            foreground: "hsl(var(--secondary-foreground))",
+                        },
+                        muted: {
+                            DEFAULT: "hsl(var(--muted))",
+                            foreground: "hsl(var(--muted-foreground))",
+                        },
+                        accent: {
+                            DEFAULT: "hsl(var(--accent))",
+                            foreground: "hsl(var(--accent-foreground))",
+                        },
+                        destructive: {
+                            DEFAULT: "hsl(var(--destructive))",
+                            foreground: "hsl(var(--destructive-foreground))",
+                        },
+                        popover: {
+                            DEFAULT: "hsl(var(--popover))",
+                            foreground: "hsl(var(--popover-foreground))",
+                        },
+                        card: {
+                            DEFAULT: "hsl(var(--card))",
+                            foreground: "hsl(var(--card-foreground))",
+                        },
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* CSS Variables for light and dark themes */
+        :root {
+            --background: 0 0% 100%;
+            --foreground: 222.2 84% 4.9%;
+            --card: 0 0% 100%;
+            --card-foreground: 222.2 84% 4.9%;
+            --popover: 0 0% 100%;
+            --popover-foreground: 222.2 84% 4.9%;
+            --primary: 222.2 47.4% 11.2%;
+            --primary-foreground: 210 40% 98%;
+            --secondary: 210 40% 96%;
+            --secondary-foreground: 222.2 84% 4.9%;
+            --muted: 210 40% 96%;
+            --muted-foreground: 215.4 16.3% 46.9%;
+            --accent: 210 40% 96%;
+            --accent-foreground: 222.2 84% 4.9%;
+            --destructive: 0 84.2% 60.2%;
+            --destructive-foreground: 210 40% 98%;
+            --border: 214.3 31.8% 91.4%;
+            --input: 214.3 31.8% 91.4%;
+            --ring: 222.2 84% 4.9%;
+        }
+
+        .dark {
+            --background: 222.2 84% 4.9%;
+            --foreground: 210 40% 98%;
+            --card: 222.2 84% 4.9%;
+            --card-foreground: 210 40% 98%;
+            --popover: 222.2 84% 4.9%;
+            --popover-foreground: 210 40% 98%;
+            --primary: 210 40% 98%;
+            --primary-foreground: 222.2 47.4% 11.2%;
+            --secondary: 217.2 32.6% 17.5%;
+            --secondary-foreground: 210 40% 98%;
+            --muted: 217.2 32.6% 17.5%;
+            --muted-foreground: 215 20.2% 65.1%;
+            --accent: 217.2 32.6% 17.5%;
+            --accent-foreground: 210 40% 98%;
+            --destructive: 0 62.8% 30.6%;
+            --destructive-foreground: 210 40% 98%;
+            --border: 217.2 32.6% 17.5%;
+            --input: 217.2 32.6% 17.5%;
+            --ring: 212.7 26.8% 83.9%;
+        }
+
+        /* Loading animation for dots */
+        .animate-bounce {
+            animation: bounce 1s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(-25%);
+                animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+            }
+            50% {
+                transform: none;
+                animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+            }
+        }
+
+        /* Custom scrollbar for chat messages */
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-container::-webkit-scrollbar-track {
+            background: hsl(var(--muted));
+        }
+        .chat-container::-webkit-scrollbar-thumb {
+            background: hsl(var(--muted-foreground));
+            border-radius: 3px;
+        }
+        .chat-container::-webkit-scrollbar-thumb:hover {
+            background: hsl(var(--foreground));
+        }
+    </style>
+</head>
+<body class="bg-background text-foreground font-sans">
+    <div class="flex flex-col h-screen">
+        <!-- Header Section -->
+        <div class="border-b border-border flex items-center justify-between p-4 shadow-md">
+            <div class="flex items-center gap-2">
+                <h1 class="text-xl font-bold">AI Chat</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- API Endpoint Selector -->
+                <select id="api-selector" class="px-3 py-1 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                    <option value="groq">Groq API</option>
+                    <option value="gemini">Gemini API</option>
+                    <option value="custom">Custom API</option>
+                </select>
+                <!-- Theme Toggle Button -->
+                <button id="theme-toggle" class="p-2 border border-border rounded-md hover:bg-accent transition-colors duration-200">
+                    <svg id="sun-icon" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg id="moon-icon" class="h-4 w-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Chat Messages Container -->
+        <div id="chat-container" class="flex-1 overflow-y-auto p-4 chat-container">
+            <div id="messages" class="space-y-4">
+                <div class="text-center text-muted-foreground py-8">
+                    <p>Start a conversation by sending a message below.</p>
+                    <p class="text-sm mt-2">Groq API key is pre-configured. You can change it in the settings.</p>
+                </div>
+            </div>
+            
+            <!-- Loading indicator with bounce animation -->
+            <div id="loading-indicator" class="hidden flex justify-start">
+                <div class="max-w-[80%] rounded-lg p-3 bg-muted">
+                    <div class="flex space-x-2">
+                        <div class="w-2 h-2 rounded-full bg-zinc-400 animate-bounce" style="animation-delay: 0ms;"></div>
+                        <div class="w-2 h-2 rounded-full bg-zinc-400 animate-bounce" style="animation-delay: 150ms;"></div>
+                        <div class="w-2 h-2 rounded-full bg-zinc-400 animate-bounce" style="animation-delay: 300ms;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Message Box -->
+        <div id="error-container" class="hidden p-4 bg-red-50 dark:bg-red-900/20 border-t border-red-200 dark:border-red-800">
+            <div class="flex items-center gap-2 text-red-600 dark:text-red-400">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="15" y1="9" x2="9" y2="15"></line>
+                    <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+                <span id="error-message">An error occurred</span>
+                <button id="retry-button" class="ml-auto px-3 py-1 bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-200 rounded-md hover:bg-red-200 dark:hover:bg-red-700 transition-colors duration-200">
+                    Retry
+                </button>
+            </div>
+        </div>
+
+        <!-- Input Area and Send Button -->
+        <div class="border-t border-border p-4">
+            <form id="chat-form" class="flex gap-2">
+                <input 
+                    id="message-input" 
+                    type="text" 
+                    placeholder="Type your message..." 
+                    class="flex-1 px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                    disabled
+                />
+                <button 
+                    id="send-button" 
+                    type="submit" 
+                    class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled
+                >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22,2 15,22 11,13 2,9 22,2"></polygon>
+                    </svg>
+                </button>
+            </form>
+        </div>
+
+        <!-- Settings Panel -->
+        <div id="settings-panel" class="border-t border-border p-4 bg-muted/50">
+            <div class="space-y-4">
+                <div>
+                    <label for="api-key" class="block text-sm font-medium mb-1">API Key:</label>
+                    <input 
+                        id="api-key" 
+                        type="password" 
+                        placeholder="Enter your API key..." 
+                        class="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                    />
+                </div>
+                <div>
+                    <label for="api-url" class="block text-sm font-medium mb-1">API URL:</label>
+                    <input 
+                        id="api-url" 
+                        type="url" 
+                        placeholder="e.g., https://api.groq.com/openai/v1/chat/completions" 
+                        class="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                    />
+                </div>
+                <div>
+                    <label for="model-name" class="block text-sm font-medium mb-1">Model Name:</label>
+                    <input 
+                        id="model-name" 
+                        type="text" 
+                        placeholder="e.g., llama-3.1-8b-instant" 
+                        class="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                    />
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="save-settings" class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors duration-200">
+                        Save Settings
+                    </button>
+                    <button id="test-connection" class="px-4 py-2 border border-border rounded-md hover:bg-accent transition-colors duration-200">
+                        Test Connection
+                    </button>
+                    <button id="clear-chat" class="px-4 py-2 border border-border rounded-md hover:bg-accent text-destructive transition-colors duration-200">
+                        Clear Chat
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Main class to manage the chat application state and logic
+        class ChatApp {
+            constructor() {
+                // Pre-populated with user's Groq key and settings
+              // git ignore
+                this.messages = [];
+                this.isLoading = false;
+                this.apiUrl = localStorage.getItem('apiUrl') || 'https://api.groq.com/openai/v1/chat/completions';
+                this.modelName = localStorage.getItem('modelName') || 'llama-3.1-8b-instant';
+                this.selectedAPI = localStorage.getItem('selectedAPI') || 'groq';
+                
+                // Initialize UI elements
+                this.initializeElements();
+                this.setupEventListeners();
+                this.loadSettings();
+                this.initializeTheme();
+            }
+
+            // Maps DOM elements to class properties for easy access
+            initializeElements() {
+                this.messagesContainer = document.getElementById('messages');
+                this.chatContainer = document.getElementById('chat-container');
+                this.messageInput = document.getElementById('message-input');
+                this.sendButton = document.getElementById('send-button');
+                this.loadingIndicator = document.getElementById('loading-indicator');
+                this.errorContainer = document.getElementById('error-container');
+                this.errorMessage = document.getElementById('error-message');
+                this.retryButton = document.getElementById('retry-button');
+                this.apiKeyInput = document.getElementById('api-key');
+                this.apiUrlInput = document.getElementById('api-url');
+                this.modelNameInput = document.getElementById('model-name');
+                this.apiSelector = document.getElementById('api-selector');
+                this.themeToggle = document.getElementById('theme-toggle');
+                this.sunIcon = document.getElementById('sun-icon');
+                this.moonIcon = document.getElementById('moon-icon');
+            }
+
+            // Attaches all necessary event listeners
+            setupEventListeners() {
+                document.getElementById('chat-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.sendMessage();
+                });
+                document.getElementById('save-settings').addEventListener('click', () => this.saveSettings());
+                document.getElementById('test-connection').addEventListener('click', () => this.testConnection());
+                document.getElementById('clear-chat').addEventListener('click', () => this.clearChat());
+                this.retryButton.addEventListener('click', () => {
+                    this.hideError();
+                    this.sendMessage();
+                });
+                this.themeToggle.addEventListener('click', () => this.toggleTheme());
+                this.apiSelector.addEventListener('change', (e) => {
+                    this.selectedAPI = e.target.value;
+                    localStorage.setItem('selectedAPI', this.selectedAPI);
+                    this.updateAPIDefaults();
+                    this.toggleInputsForGemini();
+                });
+            }
+            
+            // Sets the theme based on local storage or system preference
+            initializeTheme() {
+                const savedTheme = localStorage.getItem('theme');
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                    this.sunIcon.classList.add('hidden');
+                    this.moonIcon.classList.remove('hidden');
+                }
+            }
+            
+            // Toggles between light and dark themes
+            toggleTheme() {
+                const isDark = document.documentElement.classList.contains('dark');
+                if (isDark) {
+                    document.documentElement.classList.remove('dark');
+                    this.sunIcon.classList.remove('hidden');
+                    this.moonIcon.classList.add('hidden');
+                    localStorage.setItem('theme', 'light');
+                } else {
+                    document.documentElement.classList.add('dark');
+                    this.sunIcon.classList.add('hidden');
+                    this.moonIcon.classList.remove('hidden');
+                    localStorage.setItem('theme', 'dark');
+                }
+            }
+
+            // Updates settings inputs with default values for the selected API
+            updateAPIDefaults() {
+                const defaults = {
+                    gemini: { url: '', model: 'gemini-2.5-flash-preview-05-20' },
+                    groq: { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.1-8b-instant' },
+                    custom: { url: '', model: '' }
+                };
+                
+                this.apiUrlInput.value = defaults[this.selectedAPI].url;
+                this.modelNameInput.value = defaults[this.selectedAPI].model;
+                localStorage.setItem('apiUrl', this.apiUrlInput.value);
+                localStorage.setItem('modelName', this.modelNameInput.value);
+            }
+
+            // Disables key/url inputs for Gemini API since it's handled by the environment
+            toggleInputsForGemini() {
+                const isGemini = this.selectedAPI === 'gemini';
+                this.apiKeyInput.disabled = isGemini;
+                this.apiUrlInput.disabled = isGemini;
+                this.apiKeyInput.placeholder = isGemini ? 'API Key provided by environment' : 'Enter your API key...';
+                if (isGemini) {
+                    this.apiKeyInput.value = '';
+                }
+            }
+            
+            // Loads and applies saved settings from local storage
+            loadSettings() {
+                this.apiKeyInput.value = this.apiKey;
+                this.apiUrlInput.value = this.apiUrl;
+                this.modelNameInput.value = this.modelName;
+                this.apiSelector.value = this.selectedAPI;
+                this.toggleInputsForGemini();
+                
+                if (this.selectedAPI === 'gemini' || this.apiKey) {
+                    this.enableChat();
+                }
+            }
+            
+            // Saves settings to local storage and enables chat if valid
+            saveSettings() {
+                this.apiKey = this.apiKeyInput.value.trim();
+                this.apiUrl = this.apiUrlInput.value.trim();
+                this.modelName = this.modelNameInput.value.trim();
+                
+                localStorage.setItem('apiKey', this.apiKey);
+                localStorage.setItem('apiUrl', this.apiUrl);
+                localStorage.setItem('modelName', this.modelName);
+                
+                if (this.selectedAPI === 'gemini' || this.apiKey) {
+                    this.enableChat();
+                    this.showSuccess('Settings saved successfully!');
+                } else {
+                    this.disableChat();
+          
